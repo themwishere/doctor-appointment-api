@@ -13,11 +13,55 @@ class Appointment(BaseModel):
     time: str
 
 
+class AppointmentUpdate(BaseModel):
+    patient_name: str | None = None
+    doctor_id: int | None = None
+    date: str | None = None
+    time: str | None = None
+
+
 @app.get("/appointments/{appointment_id}")
 def get_appointment(appointment_id: int):
     for i in appointments:
         if i["id"] == appointment_id:
             return i
+    raise HTTPException(
+        status_code=404,
+        detail="Appointment not found"
+    )
+
+
+@app.delete("/appointments/{appointment_id}")
+def delete_appointment(appointment_id: int):
+    for i in appointments:
+        if i["id"] == appointment_id:
+            appointments.remove(i)
+            return {
+                "message": "Appointment deleted successfully!"
+            }
+
+    raise HTTPException(
+        status_code=404,
+        detail="Appointment not found"
+    )
+
+
+@app.patch("/appointments/{appointment_id}")
+def update_appointment(
+    appointment_id: int,
+    appointment_update: AppointmentUpdate
+):
+    for i in appointments:
+        if i["id"] == appointment_id:
+            updates = appointment_update.model_dump(exclude_unset=True)
+
+            i.update(updates)
+
+            return {
+                "message": "Appointment updated successfully!",
+                "appointment": i
+            }
+
     raise HTTPException(
         status_code=404,
         detail="Appointment not found"
