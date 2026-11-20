@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, status
 from pydantic import BaseModel
 
 app = FastAPI()
@@ -68,7 +68,7 @@ def update_appointment(
     )
 
 
-@app.post("/appointments")
+@app.post("/appointments", status_code=status.HTTP_201_CREATED)
 def create_appointment(appointment: Appointment):
     global next_appointment_id
 
