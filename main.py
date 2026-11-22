@@ -1,3 +1,4 @@
+from datetime import date as DateType, time as TimeType
 from fastapi import FastAPI, HTTPException, status
 from pydantic import BaseModel
 
@@ -9,15 +10,15 @@ next_appointment_id = 1
 class Appointment(BaseModel):
     patient_name: str
     doctor_id: int
-    date: str
-    time: str
+    date: DateType
+    time: TimeType
 
 
 class AppointmentUpdate(BaseModel):
     patient_name: str | None = None
     doctor_id: int | None = None
-    date: str | None = None
-    time: str | None = None
+    date: DateType | None = None
+    time: TimeType | None = None
 
 
 @app.get("/appointments/{appointment_id}")
@@ -53,7 +54,25 @@ def update_appointment(
 ):
     for i in appointments:
         if i["id"] == appointment_id:
+
             updates = appointment_update.model_dump(exclude_unset=True)
+
+            updated_appointment = i.copy()
+            updated_appointment.update(updates)
+
+            for existing in appointments:
+                if existing["id"] == appointment_id:
+                    continue
+
+                if (
+                    existing["doctor_id"] == updated_appointment["doctor_id"]
+                    and existing["date"] == updated_appointment["date"]
+                    and existing["time"] == updated_appointment["time"]
+                ):
+                    raise HTTPException(
+                        status_code=400,
+                        detail="This doctor already has an appointment at this date and time."
+                    )
 
             i.update(updates)
 
@@ -65,14 +84,24 @@ def update_appointment(
     raise HTTPException(
         status_code=404,
         detail="Appointment not found"
-    )
 
 
-@app.post("/appointments", status_code=status.HTTP_201_CREATED)
+@ app.post("/appointments", status_code=status.HTTP_201_CREATED)
 def create_appointment(appointment: Appointment):
     global next_appointment_id
 
-    new_appointment = {
+    for i in appointments:
+        if (
+            i["doctor_id"] == appointment.doctor_id
+            and i["date"] == appointment.date
+            and i["time"] == appointment.time
+        ):
+            raise HTTPException(
+                status_code=400,
+                detail="This doctor already has an appointment at this date and time."
+            )
+
+    new_appointment={
         "id": next_appointment_id,
         "patient_name": appointment.patient_name,
         "doctor_id": appointment.doctor_id,
@@ -92,6 +121,6 @@ def create_appointment(appointment: Appointment):
     }
 
 
-@app.get("/appointments")
+@ app.get("/appointments")
 def get_appointments():
     return appointments
