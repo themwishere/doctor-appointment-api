@@ -1,6 +1,21 @@
+import sqlite3
 from datetime import date as DateType, time as TimeType
 from fastapi import FastAPI, HTTPException, status
 from pydantic import BaseModel
+
+connection = sqlite3.connect("doctor_appointment.db")
+cursor = connection.cursor()
+cursor.execute("""
+CREATE TABLE IF NOT EXISTS appointments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    patient_name TEXT NOT NULL,
+    doctor_id INTEGER NOT NULL,
+    date TEXT NOT NULL,
+    time TEXT NOT NULL
+)
+""")
+
+connection.commit()
 
 app = FastAPI()
 appointments = []
@@ -84,9 +99,10 @@ def update_appointment(
     raise HTTPException(
         status_code=404,
         detail="Appointment not found"
+    )
 
 
-@ app.post("/appointments", status_code=status.HTTP_201_CREATED)
+@app.post("/appointments", status_code=status.HTTP_201_CREATED)
 def create_appointment(appointment: Appointment):
     global next_appointment_id
 
@@ -101,7 +117,7 @@ def create_appointment(appointment: Appointment):
                 detail="This doctor already has an appointment at this date and time."
             )
 
-    new_appointment={
+    new_appointment = {
         "id": next_appointment_id,
         "patient_name": appointment.patient_name,
         "doctor_id": appointment.doctor_id,
@@ -121,6 +137,6 @@ def create_appointment(appointment: Appointment):
     }
 
 
-@ app.get("/appointments")
+@app.get("/appointments")
 def get_appointments():
     return appointments
