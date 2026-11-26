@@ -5,6 +5,7 @@ from pydantic import BaseModel
 
 connection = sqlite3.connect("doctor_appointment.db")
 cursor = connection.cursor()
+
 cursor.execute("""
 CREATE TABLE IF NOT EXISTS appointments (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -16,6 +17,7 @@ CREATE TABLE IF NOT EXISTS appointments (
 """)
 
 connection.commit()
+
 
 app = FastAPI()
 appointments = []
