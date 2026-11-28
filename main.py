@@ -6,6 +6,7 @@ from pydantic import BaseModel
 connection = sqlite3.connect("doctor_appointment.db")
 cursor = connection.cursor()
 
+
 cursor.execute("""
 CREATE TABLE IF NOT EXISTS appointments (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -17,11 +18,9 @@ CREATE TABLE IF NOT EXISTS appointments (
 """)
 
 connection.commit()
-
+connection.close()
 
 app = FastAPI()
-appointments = []
-next_appointment_id = 1
 
 
 class Appointment(BaseModel):
@@ -106,39 +105,33 @@ def update_appointment(
 
 @app.post("/appointments", status_code=status.HTTP_201_CREATED)
 def create_appointment(appointment: Appointment):
-    global next_appointment_id
 
-    for i in appointments:
-        if (
-            i["doctor_id"] == appointment.doctor_id
-            and i["date"] == appointment.date
-            and i["time"] == appointment.time
-        ):
-            raise HTTPException(
-                status_code=400,
-                detail="This doctor already has an appointment at this date and time."
-            )
+    connection = sqlite3.connect("doctor_appointment.db")
+    cursor = connection.cursor()
 
-    new_appointment = {
-        "id": next_appointment_id,
-        "patient_name": appointment.patient_name,
-        "doctor_id": appointment.doctor_id,
-        "date": appointment.date,
-        "time": appointment.time
+    cursor.execute("""
+    INSERT INTO appointments (patient_name, doctor_id, date, time)
+    VALUES (?, ?, ?, ?)
+    """, (
+        appointment.patient_name,
+        appointment.doctor_id,
+        appointment.date.isoformat(),
+        appointment.time.isoformat()
+    ))
 
+    connection.commit()
 
-    }
+    new_appointment_id = cursor.lastrowid
 
-    appointments.append(new_appointment)
-
-    next_appointment_id += 1
+    connection.close()
 
     return {
         "message": "Appointment created successfully!",
-        "appointment": new_appointment
+        "appointment": {
+            "id": new_appointment_id,
+            "patient_name": appointment.patient_name,
+            "doctor_id": appointment.doctor_id,
+            "date": appointment.date,
+            "time": appointment.time
+        }
     }
-
-
-@app.get("/appointments")
-def get_appointments():
-    return appointments
